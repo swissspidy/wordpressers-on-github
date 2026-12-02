@@ -12,9 +12,10 @@ const { name, version } = JSON.parse(
 );
 
 /**
- * Zips up a built extension, ready to upload to the browser's store.
+ * Zips up a built extension, ready to upload to the browser's store or App
+ * Store Connect's Safari Web Extension Packager.
  *
- * Both stores expect `manifest.json` at the root of the archive, so the
+ * All targets expect `manifest.json` at the root of the archive, so the
  * contents of the build directory are added rather than the directory itself.
  *
  * @param {string} target Browser the build was made for.

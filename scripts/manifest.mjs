@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const rootDir = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 
 /** Browsers the extension is built for. */
-export const TARGETS = [ 'chrome', 'firefox' ];
+export const TARGETS = [ 'chrome', 'firefox', 'safari' ];
 
 const readJson = async ( ...path ) =>
 	JSON.parse( await readFile( join( rootDir, ...path ), 'utf8' ) );
@@ -13,7 +13,7 @@ const readJson = async ( ...path ) =>
 /**
  * Builds the manifest for a single browser.
  *
- * Everything the two browsers agree on lives in `manifests/base.json`, and the
+ * Everything the browsers agree on lives in `manifests/base.json`, and the
  * version comes from `package.json`, so neither can drift between targets.
  *
  * @param {string} target Browser to build the manifest for.

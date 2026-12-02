@@ -6,7 +6,6 @@
 		}
 	},
 	"permissions": [
-		"storage",
 		"https://github.com/*",
 		"https://profiles.wordpress.org/*"
 	],

@@ -1,10 +1,10 @@
 /**
  * Cross-browser access to the extension APIs.
  *
- * Firefox exposes the promise-based `browser` namespace, Chrome only exposes
- * `chrome`. Chrome's Manifest V3 APIs return promises whenever no callback is
- * passed, so for everything this extension needs the two are interchangeable
- * and a single shared code path is enough.
+ * Firefox and Safari expose the promise-based `browser` namespace, while Chrome
+ * only exposes `chrome`. Chrome's Manifest V3 APIs return promises whenever no
+ * callback is passed, so for everything this extension needs the browsers are
+ * interchangeable and a single shared code path is enough.
  */
 
 /**
