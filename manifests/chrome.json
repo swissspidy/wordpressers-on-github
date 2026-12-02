@@ -1,6 +1,5 @@
 {
 	"manifest_version": 3,
-	"permissions": [ "storage" ],
 	"host_permissions": [
 		"https://github.com/*",
 		"https://profiles.wordpress.org/*"

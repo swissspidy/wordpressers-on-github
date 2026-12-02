@@ -64,9 +64,9 @@ async function createContext( target ) {
 		bundle: true,
 		// Content scripts cannot be ES modules, so each entry point is bundled
 		// into a self-contained script. The output stays unminified on
-		// purpose: both extension stores review the code that ships.
+		// purpose: extension stores review the code that ships.
 		format: 'iife',
-		target: [ 'chrome110', 'firefox115' ],
+		target: [ 'chrome110', 'firefox115', 'safari16' ],
 		// The logo is inlined into the page rather than loaded as a file, so
 		// that it can pick up GitHub's text colour.
 		loader: { '.svg': 'text' },

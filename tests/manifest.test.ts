@@ -1,4 +1,5 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildManifest, TARGETS } from '../scripts/manifest.mjs';
 
@@ -30,7 +31,7 @@ function scripts( manifest: Record< string, any > ): string[] {
 
 describe( 'buildManifest', () => {
 	it( 'rejects an unknown target', async () => {
-		await expect( buildManifest( 'safari' ) ).rejects.toThrow(
+		await expect( buildManifest( 'unknown' ) ).rejects.toThrow(
 			'Unknown build target'
 		);
 	} );
@@ -65,7 +66,7 @@ describe( 'buildManifest', () => {
 	it.each( TARGETS )( 'grants %s access to both hosts', ( target ) => {
 		const manifest = manifests[ target ];
 		const granted = [
-			...manifest.permissions,
+			...( manifest.permissions ?? [] ),
 			...( manifest.host_permissions ?? [] ),
 		];
 
@@ -76,6 +77,15 @@ describe( 'buildManifest', () => {
 			] )
 		);
 	} );
+
+	it.each( TARGETS )(
+		'does not request unused permissions in %s',
+		( target ) => {
+			const permissions: string[] = manifests[ target ].permissions ?? [];
+
+			expect( permissions ).not.toContain( 'storage' );
+		}
+	);
 
 	it.each( TARGETS )(
 		'only uses message placeholders the %s locale defines',
@@ -93,6 +103,21 @@ describe( 'buildManifest', () => {
 			expect( Object.keys( messages ) ).toEqual(
 				expect.arrayContaining( placeholders )
 			);
+		}
+	);
+
+	it.each( TARGETS )(
+		'only references icons that exist in assets for %s',
+		async ( target ) => {
+			const icons = Object.values< string >( manifests[ target ].icons );
+
+			expect( icons.length ).toBeGreaterThan( 0 );
+
+			for ( const iconPath of icons ) {
+				await expect(
+					access( join( 'assets', iconPath.replace( /^\//, '' ) ) )
+				).resolves.toBeUndefined();
+			}
 		}
 	);
 

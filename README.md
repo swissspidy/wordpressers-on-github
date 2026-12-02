@@ -20,23 +20,23 @@ Everywhere you see their username on GitHub, you'll see a small WordPress logo w
 
 ## Development
 
-Both browser versions are built from a single TypeScript codebase in `src`, so
+All browser versions are built from a single TypeScript codebase in `src`, so
 a fix only ever has to be made once.
 
 | Path | Contents |
 | --- | --- |
 | `src` | Extension sources. `background.ts` and `content-script.ts` are the entry points, everything else lives in `src/lib`. `wp-logo.svg` is the badge shown next to a username, inlined into the bundle at build time so it can follow GitHub's theme. |
-| `assets` | Extension icons and translations, copied into every build as-is. The icons are PNG rather than SVG, which manifest icons do not support. |
-| `manifests` | `base.json` holds what both browsers share; `chrome.json` and `firefox.json` add what differs between Manifest V3 and V2. The version comes from `package.json`. |
+| `assets` | Extension icons and translations, copied into every build as-is. The icons are PNG rather than SVG, which Chrome manifest icons do not support. |
+| `manifests` | `base.json` holds what all browsers share; `chrome.json`, `firefox.json`, and `safari.json` add what differs between browsers and manifest versions. The version comes from `package.json`. |
 | `scripts` | Build tooling. |
 | `tests` | Unit tests, plus an end-to-end test in `tests/e2e` that loads the built extension into Chromium. |
 
 Install the dependencies with `npm install`, then:
 
 ```sh
-npm run build       # Build both extensions into build/
+npm run build       # Build all extensions into build/
 npm run dev         # Same, rebuilding as files change
-npm run package     # Build, then zip both up for the extension stores
+npm run package     # Build, then zip each target up for the extension stores
 npm test            # Run the unit tests
 npm run test:watch  # Run the unit tests as files change
 npm run test:e2e    # Build, then run the extension in Chromium
@@ -69,3 +69,24 @@ In Firefox:
 3. Click on `Load Temporary Add-on…`.
 4. Select the `build/firefox/manifest.json` file.
 5. Visit a GitHub repository such as <https://github.com/WordPress/wordpress-develop/> and browse through pull requests.
+
+In Safari (macOS 26 / Safari 26+):
+
+1. Run `npm run build`.
+2. Open `Safari > Settings > Advanced` and enable `Show features for web developers`.
+3. Open `Safari > Settings > Developer` and click `Add Temporary Extension…`.
+4. Select the `build/safari` directory and grant access to `github.com` and `profiles.wordpress.org`.
+5. Visit a GitHub repository such as <https://github.com/WordPress/wordpress-develop/> and browse through pull requests.
+
+To wrap the Safari build in a macOS/iOS Xcode project locally:
+
+```sh
+npm run build
+xcrun safari-web-extension-packager \
+  --project-location build/safari-xcode \
+  --app-name "WordPressers on GitHub" \
+  --bundle-identifier com.pascalbirchler.wordpressers-on-github \
+  build/safari
+```
+
+Alternatively, run `npm run package` and upload `build/wordpressers-on-github-safari-<version>.zip` to App Store Connect's Safari Web Extension Packager to build for TestFlight and the App Store without Xcode.

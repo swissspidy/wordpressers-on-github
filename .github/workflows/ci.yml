@@ -130,8 +130,63 @@ jobs:
           name: firefox
           path: build/firefox
 
+      - name: Upload Safari extension
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safari
+          path: build/safari
+
       - name: Upload store packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages
           path: build/*.zip
+
+  safari:
+    name: Safari packager
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No job needs authenticated git access, so the token is not left
+          # behind in the checkout's git config.
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build extensions
+        run: npm run build
+
+      - name: Validate Safari web extension packaging
+        run: |
+          if xcrun --find safari-web-extension-packager >/dev/null 2>&1; then
+            TOOL=safari-web-extension-packager
+          else
+            TOOL=safari-web-extension-converter
+          fi
+
+          output=$(xcrun "$TOOL" \
+            --project-location build/safari-xcode \
+            --app-name "WordPressers on GitHub" \
+            --bundle-identifier com.pascalbirchler.wordpressers-on-github \
+            --swift \
+            --copy-resources \
+            --no-open \
+            --no-prompt \
+            --force \
+            build/safari 2>&1)
+
+          printf '%s\n' "$output"
+
+          if printf '%s\n' "$output" | grep -qi "Warning:"; then
+            echo "Safari manifest conversion reported warnings." >&2
+            exit 1
+          fi

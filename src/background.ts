@@ -24,7 +24,7 @@ onMessage( ( message, sendResponse ) => {
 		.then( sendResponse )
 		.catch( () => sendResponse( null ) );
 
-	// Both Chrome and Firefox keep `sendResponse` alive when a listener
+	// Chrome, Firefox, and Safari all keep `sendResponse` alive when a listener
 	// returns `true`, which makes this the one portable way to answer
 	// asynchronously.
 	return true;

@@ -9,6 +9,7 @@
 		"chrome-extension",
 		"firefox-addon",
 		"github",
+		"safari-extension",
 		"wordpress"
 	],
 	"homepage": "https://github.com/swissspidy/wordpressers-on-github",
