@@ -282,12 +282,27 @@ function attachUndoNote(
 	button.textContent = 'Undo';
 
 	let isUndoing = false;
+	let lastWritten = updatedMessage;
+
+	const onTextareaInput = () => {
+		if ( textarea.value !== lastWritten ) {
+			button.disabled = true;
+			textarea.removeEventListener( 'input', onTextareaInput );
+		}
+	};
+
+	textarea.addEventListener( 'input', onTextareaInput );
+
 	button.addEventListener( 'click', () => {
+		if ( textarea.value !== lastWritten ) {
+			button.disabled = true;
+			textarea.removeEventListener( 'input', onTextareaInput );
+			return;
+		}
+
 		isUndoing = ! isUndoing;
-		setTextareaValue(
-			textarea,
-			isUndoing ? originalMessage : updatedMessage
-		);
+		lastWritten = isUndoing ? originalMessage : updatedMessage;
+		setTextareaValue( textarea, lastWritten );
 		button.textContent = isUndoing ? 'Redo' : 'Undo';
 	} );
 

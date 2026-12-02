@@ -318,6 +318,54 @@ describe( 'addPropsToMergeMessage', () => {
 		expect( onInput ).toHaveBeenCalledTimes( 3 );
 	} );
 
+	it( 'disables Undo without discarding edits made after insertion', () => {
+		document.body.innerHTML =
+			propsComment( props ) +
+			reactMergeBox( { message: '* Initial commit' } );
+
+		const textarea =
+			document.querySelector< HTMLTextAreaElement >( 'textarea' )!;
+		addPropsToMergeMessage( document.body );
+
+		const button = document.querySelector< HTMLButtonElement >(
+			'[data-wog-props-note] button'
+		)!;
+
+		const edited = `${ props }\n\nExtra context`;
+		textarea.value = edited;
+		textarea.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+
+		expect( button.disabled ).toBe( true );
+		button.click();
+		expect( textarea.value ).toBe( edited );
+	} );
+
+	it( 'disables Redo without discarding edits made after Undo', () => {
+		const original = '* Initial commit';
+		document.body.innerHTML =
+			propsComment( props ) + reactMergeBox( { message: original } );
+
+		const textarea =
+			document.querySelector< HTMLTextAreaElement >( 'textarea' )!;
+		addPropsToMergeMessage( document.body );
+
+		const button = document.querySelector< HTMLButtonElement >(
+			'[data-wog-props-note] button'
+		)!;
+
+		button.click();
+		expect( textarea.value ).toBe( original );
+		expect( button.textContent ).toBe( 'Redo' );
+
+		const editedAfterUndo = `${ original }\n\nManual tweak`;
+		textarea.value = editedAfterUndo;
+		textarea.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+
+		expect( button.disabled ).toBe( true );
+		button.click();
+		expect( textarea.value ).toBe( editedAfterUndo );
+	} );
+
 	it( 'appends props on regular merge commits without clearing the PR title', () => {
 		document.body.innerHTML =
 			propsComment( props ) +
