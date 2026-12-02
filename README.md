@@ -4,6 +4,8 @@ Show WordPress.org profiles for users on GitHub. Makes it very easy to find Word
 
 Everywhere you see their username on GitHub, you'll see a small WordPress logo with a link to their WordPress.org profile next to it. Hover over the logo to quickly see their username in a tooltip. Similarly, visit someone's GitHub profile and a link to their WordPress.org profile will appear in their bio.
 
+On pull requests with a WordPress Props Bot comment, opening the merge confirmation box automatically inserts the contributor attribution lines into the merge commit description (clearing the default commit list on squash merges, with an inline Undo toggle).
+
 ## Download
 
 * [Download for 🦊 Firefox](https://addons.mozilla.org/en-US/firefox/addon/wordpressers-on-github/)
