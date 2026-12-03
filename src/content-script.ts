@@ -1,6 +1,7 @@
 import { addBadges } from './lib/badges';
 import { sendMessage } from './lib/browser';
 import type { RenderContext } from './lib/elements';
+import { addPropsToMergeMessage } from './lib/props';
 import type { GetUserMessage, WordPressProfile } from './lib/types';
 import { addVcard } from './lib/vcard';
 
@@ -22,14 +23,16 @@ const context: RenderContext = {
 };
 
 /**
- * Adds badges within the given roots, plus the profile link on user pages.
+ * Adds badges within the given roots, plus the profile link on user pages and
+ * Props Bot attribution in open merge commit forms.
  *
- * The vcard is always looked for in the whole document, because the details
- * list and the username it belongs to can be added in separate mutations.
+ * The vcard and merge commit box are always looked for in the whole document,
+ * because the elements they depend on can arrive in separate mutations.
  *
  * @param roots Elements to search for user references.
  */
 async function render( roots: ParentNode[] ): Promise< void > {
+	addPropsToMergeMessage( document.documentElement );
 	await Promise.all( roots.map( ( root ) => addBadges( context, root ) ) );
 	await addVcard( context, document.documentElement );
 }

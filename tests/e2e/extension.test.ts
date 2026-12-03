@@ -180,6 +180,69 @@ describe( 'the extension in Chrome', () => {
 		expect( await badges().count() ).toBe( 4 );
 	} );
 
+	it( 'fills the merge commit description with Props Bot attribution and supports Undo', async () => {
+		const props =
+			'Co-authored-by: swissspidy <swissspidy@git.wordpress.org>';
+		const original = '* Initial commit\n\n* Address feedback';
+
+		await page.evaluate(
+			( { propsText, originalMessage } ) => {
+				const comment = document.createElement( 'div' );
+				comment.className = 'markdown-body';
+				comment.innerHTML = `
+					<p dir="auto">If you're merging code through a pull request on GitHub, copy and paste the following into the bottom of the merge commit message.</p>
+					<div class="snippet-clipboard-content">
+						<pre class="notranslate"><code class="notranslate"></code></pre>
+					</div>
+				`;
+				const code = comment.querySelector( 'code' );
+
+				if ( code ) {
+					code.textContent = `${ propsText }\n`;
+				}
+
+				const mergeBox = document.createElement( 'div' );
+				mergeBox.dataset.testid = 'mergebox-partial';
+				mergeBox.innerHTML = `
+					<div data-has-label="true">
+						<textarea placeholder="Add an optional extended description…"></textarea>
+					</div>
+					<div>
+						<button type="button">Confirm squash and merge</button>
+						<button type="button">Cancel</button>
+					</div>
+				`;
+				const textarea = mergeBox.querySelector( 'textarea' );
+
+				if ( textarea ) {
+					textarea.value = originalMessage;
+				}
+
+				document.body.append( comment, mergeBox );
+			},
+			{ propsText: props, originalMessage: original }
+		);
+
+		const note = page.locator( '[data-wog-props-note]' );
+		await note.waitFor();
+
+		const textarea = page.locator(
+			'[data-testid="mergebox-partial"] textarea'
+		);
+		expect( await textarea.inputValue() ).toBe( props );
+
+		const undoButton = note.locator( 'button' );
+		expect( await undoButton.textContent() ).toBe( 'Undo' );
+
+		await undoButton.click();
+		expect( await textarea.inputValue() ).toBe( original );
+		expect( await undoButton.textContent() ).toBe( 'Redo' );
+
+		await undoButton.click();
+		expect( await textarea.inputValue() ).toBe( props );
+		expect( await undoButton.textContent() ).toBe( 'Undo' );
+	} );
+
 	it( 'resolves its name and description from the locale file', async () => {
 		expect(
 			await worker.evaluate( () => ( {
