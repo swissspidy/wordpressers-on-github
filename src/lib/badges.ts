@@ -24,8 +24,7 @@ const USER_SELECTOR = [
 	'[data-hovercard-type="user"]',
 	'[data-testid="author-filter-link"]',
 	'[data-testid="attributed-author-filter-link"]',
-	'a[aria-label^="Filter by author "]',
-	'button[aria-label^="Filter by author "]',
+	':is(a, button)[aria-label^="Filter by author "]',
 ].join( ', ' );
 
 /** Tracks injected badges per user element so cleanup stays accurate across sibling mutations. */
@@ -55,38 +54,36 @@ function extractAuthorFilterQuery( element: HTMLElement ): string | undefined {
 }
 
 /**
- * Extracts the raw author name from a `Filter by author <login>` aria-label.
+ * Extracts an unvalidated author candidate from an issue or pull request
+ * author filter link or button.
  *
- * @param element Element referencing an author filter.
- */
-function extractAuthorFilterLabel( element: HTMLElement ): string | undefined {
-	return element
-		.getAttribute( 'aria-label' )
-		?.trim()
-		.match( AUTHOR_FILTER_LABEL )?.[ 1 ];
-}
-
-/**
- * Extracts a GitHub username from a `data-testid` author filter link or button.
- *
- * @param element     Author filter element.
+ * @param element     Element to inspect.
  * @param textContent Trimmed visible text of the element.
  */
-function getAuthorFilterLogin(
+function extractAuthorFilterCandidate(
 	element: HTMLElement,
 	textContent: string
 ): string | undefined {
-	const candidate =
-		extractAuthorFilterQuery( element ) ??
-		extractAuthorFilterLabel( element );
+	const isAuthorFilterTestId =
+		element.dataset.testid === 'author-filter-link' ||
+		element.dataset.testid === 'attributed-author-filter-link';
+	const isInteractive =
+		element.tagName === 'A' || element.tagName === 'BUTTON';
+	const ariaLabel = element.getAttribute( 'aria-label' )?.trim();
+	const labelAuthor =
+		( isAuthorFilterTestId || isInteractive ) && ariaLabel
+			? ariaLabel.match( AUTHOR_FILTER_LABEL )?.[ 1 ]
+			: undefined;
 
-	if ( candidate !== undefined ) {
-		return GITHUB_USERNAME.test( candidate ) ? candidate : undefined;
+	if ( ! isAuthorFilterTestId && labelAuthor === undefined ) {
+		return undefined;
 	}
 
-	const text = textContent.replace( /^Filter by author\s+/i, '' ).trim();
-
-	return text && GITHUB_USERNAME.test( text ) ? text : undefined;
+	return (
+		extractAuthorFilterQuery( element ) ??
+		labelAuthor ??
+		textContent.replace( /^Filter by author\s+/i, '' ).trim()
+	);
 }
 
 /**
@@ -107,25 +104,15 @@ function getLogin( element: HTMLElement ): string | undefined {
 			?.trim();
 	}
 
-	if (
-		element.dataset.testid === 'author-filter-link' ||
-		element.dataset.testid === 'attributed-author-filter-link'
-	) {
-		return getAuthorFilterLogin( element, textContent );
-	}
+	const authorFilterCandidate = extractAuthorFilterCandidate(
+		element,
+		textContent
+	);
 
-	if ( element.tagName === 'A' || element.tagName === 'BUTTON' ) {
-		const labelAuthor = extractAuthorFilterLabel( element );
-
-		if ( labelAuthor !== undefined ) {
-			const candidate =
-				extractAuthorFilterQuery( element ) ?? labelAuthor;
-
-			return GITHUB_USERNAME.test( candidate ) ? candidate : undefined;
-		}
-	}
-
-	return undefined;
+	return authorFilterCandidate !== undefined &&
+		GITHUB_USERNAME.test( authorFilterCandidate )
+		? authorFilterCandidate
+		: undefined;
 }
 
 /**

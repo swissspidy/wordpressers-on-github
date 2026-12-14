@@ -207,7 +207,6 @@ describe( 'the extension in Chrome', () => {
 
 			if ( button ) {
 				button.setAttribute( 'aria-label', 'Filter by author octocat' );
-				button.textContent = 'octocat';
 			}
 		} );
 
