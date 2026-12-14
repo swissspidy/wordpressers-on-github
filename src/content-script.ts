@@ -1,4 +1,4 @@
-import { addBadges } from './lib/badges';
+import { addBadges, isTrackedUserElement } from './lib/badges';
 import { sendMessage } from './lib/browser';
 import type { RenderContext } from './lib/elements';
 import { addPropsToMergeMessage } from './lib/props';
@@ -44,12 +44,17 @@ function init(): void {
 		for ( const mutation of mutations ) {
 			if (
 				mutation.type === 'attributes' &&
-				mutation.target.nodeType === Node.ELEMENT_NODE
+				mutation.target instanceof Element &&
+				isTrackedUserElement( mutation.target )
 			) {
-				roots.push( mutation.target as Element );
+				roots.push( mutation.target );
 			}
 
 			for ( const node of mutation.addedNodes ) {
+				if ( node instanceof HTMLElement && node.dataset.wogBadge ) {
+					continue;
+				}
+
 				if ( node.nodeType === Node.ELEMENT_NODE ) {
 					roots.push( node as Element );
 				}
@@ -62,7 +67,12 @@ function init(): void {
 	} );
 
 	observer.observe( document.documentElement, {
-		attributeFilter: [ 'data-hovercard-url' ],
+		attributeFilter: [
+			'aria-label',
+			'data-hovercard-url',
+			'data-testid',
+			'href',
+		],
 		childList: true,
 		subtree: true,
 	} );

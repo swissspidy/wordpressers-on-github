@@ -11,8 +11,10 @@ import type { WordPressProfile } from './types';
 const HOVERCARD_URL = /^\/users\/([^/]+)\/hovercard/;
 
 /** Matches the `author:<login>` qualifier in pull request filter URLs. */
-const AUTHOR_FILTER_QUERY =
-	/(?:^|\s)author:([a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38})(?=$|\s)/i;
+const AUTHOR_FILTER_QUERY = /(?:^|\s)author:(\S+)/i;
+
+/** Matches the `Filter by author <login>` label on issue and pull request filter controls. */
+const AUTHOR_FILTER_LABEL = /^Filter by author\s+(\S+)$/i;
 
 /** Matches a valid GitHub username. */
 const GITHUB_USERNAME = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
@@ -22,7 +24,70 @@ const USER_SELECTOR = [
 	'[data-hovercard-type="user"]',
 	'[data-testid="author-filter-link"]',
 	'[data-testid="attributed-author-filter-link"]',
+	'a[aria-label^="Filter by author "]',
+	'button[aria-label^="Filter by author "]',
 ].join( ', ' );
+
+/** Tracks injected badges per user element so cleanup stays accurate across sibling mutations. */
+const badgesByTarget = new WeakMap< HTMLElement, HTMLElement >();
+
+/**
+ * Extracts the raw `author:<value>` qualifier from an element's `href` query.
+ *
+ * @param element Element referencing an author filter.
+ */
+function extractAuthorFilterQuery( element: HTMLElement ): string | undefined {
+	const href = element.getAttribute( 'href' );
+
+	if ( ! href ) {
+		return undefined;
+	}
+
+	let query: string | null = null;
+
+	try {
+		query = new URL( href, 'https://github.com' ).searchParams.get( 'q' );
+	} catch {
+		// Ignore malformed href values and fall back to aria-label or text.
+	}
+
+	return query?.match( AUTHOR_FILTER_QUERY )?.[ 1 ];
+}
+
+/**
+ * Extracts the raw author name from a `Filter by author <login>` aria-label.
+ *
+ * @param element Element referencing an author filter.
+ */
+function extractAuthorFilterLabel( element: HTMLElement ): string | undefined {
+	return element
+		.getAttribute( 'aria-label' )
+		?.trim()
+		.match( AUTHOR_FILTER_LABEL )?.[ 1 ];
+}
+
+/**
+ * Extracts a GitHub username from a `data-testid` author filter link or button.
+ *
+ * @param element     Author filter element.
+ * @param textContent Trimmed visible text of the element.
+ */
+function getAuthorFilterLogin(
+	element: HTMLElement,
+	textContent: string
+): string | undefined {
+	const candidate =
+		extractAuthorFilterQuery( element ) ??
+		extractAuthorFilterLabel( element );
+
+	if ( candidate !== undefined ) {
+		return GITHUB_USERNAME.test( candidate ) ? candidate : undefined;
+	}
+
+	const text = textContent.replace( /^Filter by author\s+/i, '' ).trim();
+
+	return text && GITHUB_USERNAME.test( text ) ? text : undefined;
+}
 
 /**
  * Extracts a GitHub username from an element referencing a user.
@@ -30,7 +95,9 @@ const USER_SELECTOR = [
  * @param element Element matched by `USER_SELECTOR`.
  */
 function getLogin( element: HTMLElement ): string | undefined {
-	if ( ! element.textContent || element.textContent.trim().length === 0 ) {
+	const textContent = element.textContent?.trim();
+
+	if ( ! textContent ) {
 		return undefined;
 	}
 
@@ -41,31 +108,36 @@ function getLogin( element: HTMLElement ): string | undefined {
 	}
 
 	if (
-		element.dataset.testid !== 'author-filter-link' &&
-		element.dataset.testid !== 'attributed-author-filter-link'
+		element.dataset.testid === 'author-filter-link' ||
+		element.dataset.testid === 'attributed-author-filter-link'
 	) {
-		return undefined;
+		return getAuthorFilterLogin( element, textContent );
 	}
 
-	const href = element.getAttribute( 'href' );
+	if ( element.tagName === 'A' || element.tagName === 'BUTTON' ) {
+		const labelAuthor = extractAuthorFilterLabel( element );
 
-	if ( href ) {
-		const query = new URL( href, 'https://github.com' ).searchParams.get(
-			'q'
-		);
-		const match = query?.match( AUTHOR_FILTER_QUERY );
+		if ( labelAuthor !== undefined ) {
+			const candidate =
+				extractAuthorFilterQuery( element ) ?? labelAuthor;
 
-		if ( match ) {
-			return match[ 1 ];
+			return GITHUB_USERNAME.test( candidate ) ? candidate : undefined;
 		}
 	}
 
-	const text = element.textContent
-		.trim()
-		.replace( /^Filter by author\s+/i, '' )
-		.trim();
+	return undefined;
+}
 
-	return text && GITHUB_USERNAME.test( text ) ? text : undefined;
+/**
+ * Returns whether an element matches a user selector or holds an injected badge.
+ *
+ * @param element Element to inspect.
+ */
+export function isTrackedUserElement( element: Element ): boolean {
+	return (
+		element instanceof HTMLElement &&
+		( element.matches( USER_SELECTOR ) || badgesByTarget.has( element ) )
+	);
 }
 
 /**
@@ -74,15 +146,8 @@ function getLogin( element: HTMLElement ): string | undefined {
  * @param element Element referencing the user.
  */
 function removeBadge( element: HTMLElement ): void {
-	const badge =
-		element.tagName === 'A' || element.tagName === 'BUTTON'
-			? element.nextElementSibling
-			: element.lastElementChild;
-
-	if ( badge instanceof HTMLElement && badge.dataset.wogBadge ) {
-		badge.remove();
-	}
-
+	badgesByTarget.get( element )?.remove();
+	badgesByTarget.delete( element );
 	clearVisited( element );
 }
 
@@ -101,10 +166,7 @@ export function findGitHubLogins(
 	// A mutation can add or update an element that *is* a user reference
 	// rather than one containing them, which `querySelectorAll` on its own
 	// would miss.
-	if (
-		root instanceof HTMLElement &&
-		( root.matches( USER_SELECTOR ) || isVisited( root ) )
-	) {
+	if ( root instanceof HTMLElement && isTrackedUserElement( root ) ) {
 		cards.push( root );
 	}
 
@@ -178,9 +240,12 @@ export function addBadge(
 				profileLink.style.paddingLeft = '0px';
 			}
 
-			element.insertAdjacentElement( 'afterend', profileLink );
+			if ( element.insertAdjacentElement( 'afterend', profileLink ) ) {
+				badgesByTarget.set( element, profileLink );
+			}
 		} else {
 			element.appendChild( profileLink );
+			badgesByTarget.set( element, profileLink );
 		}
 	}
 
