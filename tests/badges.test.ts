@@ -279,7 +279,6 @@ describe( 'addBadges', () => {
 			'aria-label',
 			'Filter by repository wp-cli/wp-cli'
 		);
-		button.textContent = 'wp-cli/wp-cli';
 		await addBadges( context(), button );
 
 		expect( badgesIn( document.body ) ).toHaveLength( 0 );
