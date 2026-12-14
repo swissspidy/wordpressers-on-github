@@ -108,12 +108,58 @@ describe( 'findGitHubLogins', () => {
 		] );
 	} );
 
+	it( 'finds a login on an author filter button identified by aria-label on the issues dashboard', () => {
+		document.body.innerHTML = `
+			<button type="button" aria-label="Filter by author">Author</button>
+			<div class="container__W45oI6 compact__A9b6qM leftMetadata__OFjcrw">
+				<span class="leftMetadataText__CcnfDx">
+					<button
+						type="button"
+						class="filterLink__ywNfwR"
+						aria-label="Filter by repository wp-cli/search-replace-command"
+						data-telemetry-action="dashboard.issue_list.filter_repository"
+					>wp-cli/search-replace-command</button>
+				</span>
+				<span class="leftMetadataText__CcnfDx">
+					<button
+						type="button"
+						class="filterLink__ywNfwR Link__H3GvIl"
+						aria-label="Filter by author swissspidy"
+						data-telemetry-action="dashboard.issue_list.filter_author"
+					><img src="https://github.com/swissspidy.png?size=28">swissspidy</button>
+				</span>
+			</div>
+		`;
+
+		expect( [ ...findGitHubLogins( document.body ).keys() ] ).toEqual( [
+			'swissspidy',
+		] );
+	} );
+
 	it( 'skips author filter links for bots', () => {
 		document.body.innerHTML = `
 			<a
 				data-testid="author-filter-link"
 				href="/WordPress/gutenberg/pulls?q=is%3Apr+state%3Aopen+author%3Adependabot%5Bbot%5D"
 			>dependabot[bot]</a>
+			<a
+				data-testid="author-filter-link"
+				href="/WordPress/gutenberg/pulls?q=is%3Apr+state%3Aopen+author%3Aapp%2Fdependabot"
+			>dependabot</a>
+			<button
+				type="button"
+				aria-label="Filter by author dependabot[bot]"
+				data-telemetry-action="dashboard.issue_list.filter_author"
+			>dependabot[bot]</button>
+			<button
+				type="button"
+				aria-label="Filter by author app/dependabot"
+				data-telemetry-action="dashboard.issue_list.filter_author"
+			>dependabot</button>
+			<a
+				aria-label="Filter by author dependabot"
+				href="/wp-cli/search-replace-command/issues?q=author%3Aapp%2Fdependabot"
+			>dependabot</a>
 		`;
 
 		expect( findGitHubLogins( document.body ).size ).toBe( 0 );
@@ -211,6 +257,30 @@ describe( 'addBadges', () => {
 
 		await addBadges( context(), link );
 		await addBadges( context(), span );
+
+		expect( badgesIn( document.body ) ).toHaveLength( 0 );
+	} );
+
+	it( 'removes the badge when an aria-label author filter button stops referencing a user', async () => {
+		const button = document.createElement( 'button' );
+		button.type = 'button';
+		button.setAttribute( 'aria-label', 'Filter by author swissspidy' );
+		button.textContent = 'swissspidy';
+		document.body.append( button );
+
+		await addBadges( context(), document.body );
+		expect( badgesIn( document.body ) ).toHaveLength( 1 );
+
+		// Simulate another extension inserting its own badge between the button and ours.
+		const otherBadge = document.createElement( 'a' );
+		button.insertAdjacentElement( 'afterend', otherBadge );
+
+		button.setAttribute(
+			'aria-label',
+			'Filter by repository wp-cli/wp-cli'
+		);
+		button.textContent = 'wp-cli/wp-cli';
+		await addBadges( context(), button );
 
 		expect( badgesIn( document.body ) ).toHaveLength( 0 );
 	} );

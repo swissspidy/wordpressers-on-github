@@ -180,6 +180,41 @@ describe( 'the extension in Chrome', () => {
 		expect( await badges().count() ).toBe( 4 );
 	} );
 
+	it( 'badges and refreshes issues dashboard author filter buttons', async () => {
+		await page.evaluate( () => {
+			const wrapper = document.createElement( 'span' );
+			const button = document.createElement( 'button' );
+			button.id = 'issues-dashboard-author';
+			button.type = 'button';
+			button.setAttribute( 'aria-label', 'Filter by author swissspidy' );
+			button.dataset.telemetryAction =
+				'dashboard.issue_list.filter_author';
+			button.textContent = 'swissspidy';
+			wrapper.appendChild( button );
+			document.body.appendChild( wrapper );
+		} );
+
+		const issueBadge = page.locator(
+			`button#issues-dashboard-author + a[href="${ PROFILE.profile }"]`
+		);
+		await issueBadge.waitFor();
+		expect( await badges().count() ).toBe( 5 );
+
+		await page.evaluate( () => {
+			const button = document.querySelector< HTMLButtonElement >(
+				'#issues-dashboard-author'
+			);
+
+			if ( button ) {
+				button.setAttribute( 'aria-label', 'Filter by author octocat' );
+				button.textContent = 'octocat';
+			}
+		} );
+
+		await issueBadge.waitFor( { state: 'detached' } );
+		expect( await badges().count() ).toBe( 4 );
+	} );
+
 	it( 'fills the merge commit description with Props Bot attribution and supports Undo', async () => {
 		const props =
 			'Co-authored-by: swissspidy <swissspidy@git.wordpress.org>';
