@@ -28,7 +28,7 @@
 		"@vitest/coverage-v8": "^5.1.2",
 		"@wordpress/scripts": "^37.1.0",
 		"adm-zip": "^0.6.1",
-		"chrome-types": "^0.1.470",
+		"chrome-types": "^0.1.471",
 		"esbuild": "^0.28.2",
 		"jsdom": "^31.3.0",
 		"playwright": "^1.66.1",
